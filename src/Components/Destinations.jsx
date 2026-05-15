@@ -1,103 +1,133 @@
-// src/pages/Destinations.jsx
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useState, useEffect } from "react";
+// Standard Lucide icons (excluding the problematic Youtube export)
+import { ArrowRight, RotateCcw, Filter, Search } from "lucide-react";
 
-const destinations = [
-  // Nepal featured first
-  { name: "Kathmandu", image: "/destinations/kathmandu.jpg", description: "The capital city of Nepal, rich in culture, temples, and history.", details: "Kathmandu is the largest city in Nepal, known for Durbar Square, Pashupatinath Temple, and Thamel street markets." },
-  { name: "Pokhara", image: "/destinations/pokhara.jpg", description: "A serene city by the lake with stunning mountain views.", details: "Pokhara is famous for Phewa Lake, adventure sports, and views of Annapurna range." },
-  { name: "Mount Everest", image: "/destinations/everest.jpg", description: "The tallest mountain in the world.", details: "Mount Everest attracts climbers worldwide. Base Camp trek is a popular route for adventurers." },
-  { name: "Chitwan", image: "/destinations/chitwan.jpg", description: "Famous for Chitwan National Park and its wildlife safaris.", details: "Chitwan National Park offers safaris with rhinos, tigers, elephants, and jungle tours." },
-  { name: "Paris", image: "/destinations/paris.jpg", description: "The city of love, famous for the Eiffel Tower and art museums.", details: "Paris is known for Louvre Museum, Eiffel Tower, and Seine River cruises." },
-  { name: "Tokyo", image: "/destinations/tokyo.jpg", description: "A bustling city blending modern skyscrapers with ancient temples.", details: "Tokyo offers Shibuya crossing, Tokyo Tower, temples, and amazing cuisine." },
-  { name: "New York", image: "/destinations/newyork.jpg", description: "The city that never sleeps, home to Times Square and Central Park.", details: "NYC is famous for Statue of Liberty, Broadway, and Central Park." },
-  { name: "Sydney", image: "/destinations/sydney.jpg", description: "Famous for its Opera House and stunning harbor views.", details: "Sydney Opera House, Harbour Bridge, and Bondi Beach are must-visits." },
-  { name: "London", image: "/destinations/london.jpg", description: "A historic city with the iconic Big Ben and Thames River.", details: "London features Big Ben, London Eye, Tower of London, and royal palaces." },
-  { name: "Barcelona", image: "/destinations/barcelona.jpg", description: "Known for Gaudí’s architecture and Mediterranean beaches.", details: "Barcelona is famous for Sagrada Familia, Gothic Quarter, and beach vibes." },
-];
+// Components - Ensure these paths match your project structure
+import DestinationHero from "../assets/DestinationsPage/Destinationhero";
+import Destinationnav from "../assets/DestinationsPage/Destinationnav.jsx";
+import DestinationCard from "../assets/DestinationsPage/Destinationcard.jsx";
+import Footer from "../Components/Common/Footer.jsx"; 
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.15 } },
-};
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 30 },
-  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 120 } },
-};
+// Data
+import { allDestinations } from "../Data/Destinations.js";
 
 export default function Destinations() {
-  const [selected, setSelected] = useState(null);
+  const [territory, setTerritory] = useState("local"); // "local" or "foreign"
+  const [activeCat, setActiveCat] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Filtering Logic
+  const displayList = allDestinations.filter((item) => {
+    const territoryMatch = item.type === territory;
+    const categoryMatch = activeCat === "all" || item.cat === activeCat;
+    const searchMatch =
+      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.country.toLowerCase().includes(searchQuery.toLowerCase());
+
+    return territoryMatch && categoryMatch && searchMatch;
+  });
+
+  // Smooth Scroll and Tab Title update
+  useEffect(() => {
+    document.title = territory === "local" ? "Vibelio | Nepal" : "Vibelio | Global";
+    
+    if (activeCat !== "all" || territory !== "local") {
+      const element = document.getElementById("destination-grid");
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }, [territory, activeCat]);
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-12">
-      <h1 className="text-4xl font-bold text-center mb-12 text-sky-700">
-        Explore Destinations
-      </h1>
+    <div className="flex flex-col min-h-screen bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 selection:bg-teal-500/30">
+      
+      {/* 1. Hero Section */}
+      <DestinationHero onSearchChange={setSearchQuery} />
 
-      {/* Animated Grid */}
-      <motion.div
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"
-        variants={containerVariants}
-        initial="hidden"
-        animate="show"
-      >
-        {destinations.map((place, idx) => (
-          <motion.div
-            key={idx}
-            className="bg-white rounded-xl shadow-lg overflow-hidden cursor-pointer hover:scale-105 transition-transform duration-300 max-h-[300px]"
-            variants={cardVariants}
-            whileHover={{ scale: 1.07 }}
-            onClick={() => setSelected(place)}
-          >
-            <img
-              src={place.image}
-              alt={place.name}
-              className="w-full h-48 sm:h-56 object-cover"
-            />
-            <div className="p-4">
-              <h2 className="text-xl font-semibold text-sky-700">{place.name}</h2>
-              <p className="text-gray-600 mt-2">{place.description}</p>
-              <span className="text-blue-500 hover:underline mt-2 inline-block">
-                Read More
-              </span>
-            </div>
-          </motion.div>
-        ))}
-      </motion.div>
+      {/* 2. Standard Sticky Navigation */}
+      <div className="sticky top-0 z-40 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800">
+        <Destinationnav
+          activeTerritory={territory}
+          onTerritoryChange={(t) => { setTerritory(t); setActiveCat("all"); }}
+          activeCategory={activeCat}
+          onSelect={setActiveCat}
+        />
+      </div>
 
-      {/* Animated Modal */}
-      <AnimatePresence>
-        {selected && (
-          <motion.div
-            className="fixed inset-0 bg-black/60 flex items-center justify-center z-50"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <motion.div
-              className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-lg w-full relative"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
+      {/* 3. Main Content Area */}
+      <main id="destination-grid" className="flex-grow max-w-7xl mx-auto px-6 py-12 md:py-20 w-full">
+        
+        {/* Section Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-4 border-b border-zinc-100 dark:border-zinc-800 pb-10">
+          <div>
+            <h2 className="text-3xl md:text-5xl font-bold tracking-tight uppercase">
+              {territory === "local" ? "Explore Nepal" : "Global Vibe"}
+            </h2>
+            <p className="text-zinc-500 dark:text-zinc-400 mt-2 text-lg">
+              Showing curated {activeCat} destinations.
+            </p>
+          </div>
+          <div className="text-sm font-medium text-zinc-400 flex items-center gap-2">
+            <Filter size={16} />
+            {displayList.length} Results
+          </div>
+        </div>
+
+        {/* Destination Grid */}
+        {displayList.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-16">
+            {displayList.map((item) => (
+              <DestinationCard key={item.id} destination={item} />
+            ))}
+          </div>
+        ) : (
+          <div className="py-32 text-center">
+            <Search size={48} className="mx-auto text-zinc-200 dark:text-zinc-800 mb-4" />
+            <h3 className="text-xl font-semibold text-zinc-400">No results found</h3>
+            <button
+              onClick={() => { setActiveCat("all"); setSearchQuery(""); }}
+              className="mt-4 text-teal-600 font-bold hover:underline flex items-center gap-2 mx-auto"
             >
-              <button
-                className="absolute top-3 right-3 text-gray-500 hover:text-gray-900"
-                onClick={() => setSelected(null)}
-              >
-                ✕
-              </button>
-              <img
-                src={selected.image}
-                alt={selected.name}
-                className="w-full h-48 sm:h-56 object-cover rounded-md mb-4"
-              />
-              <h2 className="text-2xl font-bold text-sky-700 mb-2">{selected.name}</h2>
-              <p className="text-gray-700 dark:text-gray-300">{selected.details}</p>
-            </motion.div>
-          </motion.div>
+              <RotateCcw size={16} /> Clear all filters
+            </button>
+          </div>
         )}
-      </AnimatePresence>
+
+        {/* 4. Standard YouTube CTA Section */}
+        <div className="mt-40">
+          <section className="bg-zinc-50 dark:bg-zinc-900 rounded-3xl p-8 md:p-16 text-zinc-900 dark:text-white flex flex-col md:flex-row items-center justify-between gap-10 border border-zinc-200 dark:border-zinc-800">
+            <div className="max-w-xl text-center md:text-left">
+              <h2 className="text-3xl md:text-5xl font-black mb-4 tracking-tighter uppercase">Watch the Vibe.</h2>
+              <p className="text-zinc-500 dark:text-zinc-400 text-lg mb-8">
+                Experience these hidden gems through our cinematic travel guides. Subscribe for weekly updates.
+              </p>
+              <a
+                href="https://www.youtube.com/@uvibelio?sub_confirmation=1"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-3 px-8 py-4 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-xl font-bold hover:opacity-90 transition-all shadow-xl"
+              >
+                {/* Standard YouTube SVG Icon */}
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" className="text-red-600">
+                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                </svg>
+                Subscribe to Vibelio
+                <ArrowRight size={20} />
+              </a>
+            </div>
+            
+            <div className="hidden lg:block opacity-30">
+               <svg width="150" height="150" viewBox="0 0 24 24" fill="currentColor" className="text-zinc-400">
+                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+               </svg>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      {/* 5. Footer - Placed outside main to ensure it sits at the bottom */}
+      <Footer />
     </div>
   );
 }
